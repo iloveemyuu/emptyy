@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blooming Pink Lilies - Happy New Year Kaila</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: #070206;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: pointer;
+        }
+
+        .bottom-ui {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 92%;
+            max-width: 360px;
+        }
+
+        .greeting-card {
+            background: linear-gradient(145deg, rgba(38, 12, 26, 0.86), rgba(18, 5, 13, 0.92));
+            border: 1px solid rgba(255, 153, 204, 0.5);
+            border-radius: 16px;
+            padding: 12px 26px;
+            text-align: center;
+            box-shadow: 0 8px 28px rgba(255, 77, 155, 0.28);
+            backdrop-filter: blur(8px);
+            animation: fadeUp 1.8s ease forwards;
+        }
+
+        .greeting-top {
+            margin: 0;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 13px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #ff99c8;
+        }
+
+        .greeting-name {
+            margin: 2px 0 0;
+            font-family: 'Parisienne', cursive;
+            font-size: 32px;
+            font-weight: 400;
+            color: #ffd6e8;
+            text-shadow: 0 0 14px rgba(255, 102, 173, 0.7);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .play-btn {
+            background: rgba(255, 102, 173, 0.16);
+            color: #ffd1e6;
+            border: 1px solid rgba(255, 102, 173, 0.45);
+            padding: 6px 15px;
+            border-radius: 999px;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+
+        .player-wrap {
+            width: 260px;
+            height: 76px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 102, 173, 0.4);
+        }
+
+            .player-wrap.hide {
+                display: none;
+            }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+
+    <div class="bottom-ui">
+        <div class="greeting-card">
+            <p class="greeting-top">Happy New Year</p>
+            <p class="greeting-name">Kaila 🤍</p>
+        </div>
+
+        <button class="play-btn" id="btnMusic">♪ Kamulah Mauku — OST Dilan</button>
+        <div class="player-wrap" id="ytBox">
+            <iframe width="260" height="76"
+                    src="https://youtube.com"
+                    title="The Panasdalam Bank - Kamulah Mauku"
+                    frameborder="0" allow="autoplay; encrypted-media" allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+        document.getElementById('btnMusic').onclick = (e) => {
+        e.stopPropagation();
+        document.getElementById('ytBox').classList.toggle('hide');
+        };
+
+        const CHAR_W = 4, CHAR_H = 7, CHARS = " .:-=+*#%@";
+        let cols, rows, grid, colorGrid, time = 0, grow = 0, sparkles = [];
+
+        function initSparkles() {
+        const palette = ['#ff85c0', '#ffb3d9', '#ff4da6', '#ffe6f2', '#ffd1e8', '#fff0f7'];
+        sparkles = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 1.2 + Math.random() * 2.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.5 + Math.random() * 2.5,
+        driftY: -0.12 - Math.random() * 0.22,
+        isStar: Math.random() > 0.42,
+        color: palette[Math.floor(Math.random() * palette.length)]
+        }));
+        }
+
+        function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        cols = Math.floor(canvas.width / CHAR_W);
+        rows = Math.floor(canvas.height / CHAR_H);
+        grid = new Float32Array(cols * rows);
+        colorGrid = new Array(cols * rows);
+        initSparkles();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+        canvas.onclick = () => { grow = 0; };
+
+        function drawPinkBlinkBackground() {
+        const grad = ctx.createRadialGradient(
+        canvas.width * 0.5, canvas.height * 0.42, 10,
+        canvas.width * 0.5, canvas.height * 0.45, Math.max(canvas.width, canvas.height) * 0.65
+        );
+        grad.addColorStop(0, '#220818');
+        grad.addColorStop(0.55, '#0d0309');
+        grad.addColorStop(1, '#040103');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        sparkles.forEach((sp) => {
+        sp.y += sp.driftY;
+        if (sp.y < -10) { sp.y = canvas.height + 10; sp.x = Math.random() * canvas.width; }
+        const blink = 0.15 + 0.85 * Math.pow(0.5 + 0.5 * Math.sin(time * sp.speed + sp.phase), 2);
+        ctx.save();
+        ctx.globalAlpha = blink;
+        ctx.fillStyle = sp.color;
+        ctx.shadowColor = sp.color;
+        ctx.shadowBlur = 10;
+
+        if (sp.isStar) {
+        const r = sp.size * (1.8 + blink * 1.4);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y - r);
+        ctx.quadraticCurveTo(sp.x, sp.y, sp.x + r, sp.y);
+        ctx.quadraticCurveTo(sp.x, sp.y, sp.x, sp.y + r);
+        ctx.quadraticCurveTo(sp.x, sp.y, sp.x - r, sp.y);
+        ctx.quadraticCurveTo(sp.x, sp.y, sp.x, sp.y - r);
+        ctx.fill();
+        } else {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        }
+        ctx.restore();
+        });
+        }
+
+        function plot(x, y, lum, color) {
+        const ix = Math.round(x), iy = Math.round(y);
+        if (ix < 0 || ix >= cols || iy < 0 || iy >= rows) return;
+        const idx = iy * cols + ix;
+        if (lum > grid[idx]) { grid[idx] = lum; colorGrid[idx] = color; }
+        }
+
+        function drawStem(x0, y0, x1, y1, prog, thick, t) {
+        const steps = 110, maxS = Math.floor(steps * Math.min(1, prog));
+        for (let i = 0; i <= maxS; i++) {
+        const u = i / steps;
+        const sway = Math.sin(t * 1.3 + u * 2.0) * (u * u * 1.8);
+        const cx = x0 + (x1 - x0) * u + sway, cy = y0 + (y1 - y0) * u;
+        const wNow = thick * (1.25 - u * 0.45);
+        for (let dx = -wNow; dx <= wNow; dx += 0.5) {
+        const lum = (1 - (Math.abs(dx) / (wNow + 0.5)) * 0.55) * (0.45 + 0.52 * u);
+        plot(cx + dx, cy, lum, `rgb(${Math.floor(26 + u * 45)},${Math.floor(105 + u * 95)},${Math.floor(24 + u * 38)})`);
+        }
+        }
+        const endU = Math.min(1, prog);
+        return {
+        x: x0 + (x1 - x0) * endU + Math.sin(t * 1.3 + endU * 2.0) * (endU * endU * 1.8),
+        y: y0 + (y1 - y0) * endU
+        };
+        }
+
+        function drawLeaf(bx, by, angle, len, widthScale, prog, t) {
+        if (prog <= 0) return;
+        const steps = 42, maxS = Math.floor(steps * Math.min(1, prog));
+        for (let i = 0; i <= maxS; i++) {
+        const u = i / steps;
+        const bend = angle + u * 0.38 * Math.sign(angle) + Math.sin(t * 1.6 + u * 2.8) * 0.05;
+        const lx = bx + Math.sin(bend) * (len * u), ly = by - Math.cos(bend) * (len * u);
+        const wMax = Math.sin(u * Math.PI) * widthScale;
+        for (let w = -wMax; w <= wMax; w += 0.4) {
+        plot(lx + w, ly, 0.8 - Math.abs(w) * 0.1, Math.abs(w) < 0.4 ? '#52b84c' : '#267326');
+        }
+        }
+        }
+        // Lily mekar penuh 6 kelopak menyebar 360 derajat (bukan kuncup menutup ke atas)
+        function drawBloomingLily(hx, hy, rot, bloom, scale, tone) {
+        if (bloom <= 0.05) return;
+        const openEase = 1 - Math.pow(1 - bloom, 3); // Efek mekar perlahan lalu mengembang lebar
+
+        for (let p = 0; p < 6; p++) {
+        // Sudut kelopak menyebar 360 derajat (kelopak dalam & kelopak luar berselang-seling)
+        const isInner = p % 2 === 1;
+        const targetAngle = rot + (p * Math.PI / 3);
+        const currentAngle = rot + (targetAngle - rot) * (0.25 + 0.75 * openEase);
+        const pLen = ((isInner ? 12.0 : 13.8) * scale) * (0.3 + 0.7 * openEase);
+
+        for (let s = 0; s <= 30; s++) {
+        const u = s / 30;
+        // Kelopak melengkung anggun ke luar saat mekar penuh
+        const curl = currentAngle + Math.sin(u * Math.PI * 0.9) * 0.28 * openEase * (isInner ? -1 : 1);
+        const px = hx + Math.sin(curl) * pLen * u;
+        const py = hy - Math.cos(curl) * pLen * u * 0.86;
+        const pw = Math.pow(Math.sin(u * Math.PI), 0.8) * (isInner ? 3.5 : 4.1) * scale * openEase;
+
+        for (let w = -pw; w <= pw; w += 0.38) {
+        const dMid = Math.abs(w) / (pw || 1);
+        const isSpot = u > 0.14 && u < 0.5 && dMid < 0.55 && ((s + Math.round(w * 2.5)) % 4 === 0);
+        let r = 255, g, b;
+        if (tone === 'hot') {
+        g = Math.floor(32 + u * 115 + dMid * 55);
+        b = Math.floor(132 + u * 85 + dMid * 35);
+        } else if (tone === 'coral') {
+        g = Math.floor(78 + u * 110 + dMid * 45);
+        b = Math.floor(148 + u * 75 + dMid * 30);
+        } else {
+        g = Math.floor(55 + u * 130 + dMid * 55);
+        b = Math.floor(168 + u * 70 + dMid * 20);
+        }
+        let lum = (isInner ? 0.82 : 0.74) + 0.22 * u - dMid * 0.14;
+        if (dMid > 0.82) { r = 255; g = 222; b = 238; lum = 0.95; }
+        if (isSpot) { r = 128; g = 14; b = 56; lum = 0.92; }
+        plot(px + w * Math.cos(curl), py + w * Math.sin(curl), lum, `rgb(${r},${g},${b})`);
+        }
+        }
+        }
+
+        // Benang sari menyebar dari tengah bunga yang mekar
+        if (openEase > 0.45) {
+        plot(hx, hy, 0.98, '#6e0d30');
+        for (let st = 0; st < 5; st++) {
+        const sa = rot + (st * Math.PI * 2) / 5 + 0.3;
+        const sl = 4.6 * scale * openEase;
+        plot(hx + Math.sin(sa) * sl, hy - Math.cos(sa) * sl * 0.86, 0.96, '#ffe066');
+        }
+        }
+        }
+
+        function drawGerbera(hx, hy, bloom, palette) {
+        if (bloom <= 0.15) return;
+        const openEase = 1 - Math.pow(1 - bloom, 3);
+        const petals = 18, rad = 6.6 * openEase;
+        for (let i = 0; i < petals; i++) {
+        const ang = (i / petals) * Math.PI * 2 + Math.sin(time + i) * 0.03;
+        for (let s = 2; s <= 10; s++) {
+        const u = s / 10;
+        const px = hx + Math.cos(ang) * rad * u, py = hy + Math.sin(ang) * rad * u * 0.84;
+        plot(px, py, 0.78 + u * 0.2, u > 0.65 ? palette.tip : palette.main);
+        plot(px + 0.4, py, 0.75 + u * 0.2, u > 0.65 ? palette.tip : palette.main);
+        }
+        }
+        for (let dy = -1.6; dy <= 1.6; dy += 0.5) {
+        for (let dx = -1.8; dx <= 1.8; dx += 0.5) {
+        const d = Math.hypot(dx, dy);
+        if (d <= 1.8) plot(hx + dx * openEase, hy + dy * openEase, 0.98, d < 0.9 ? '#4a1c12' : '#ffcf40');
+        }
+        }
+        }
+
+        function drawWhiteCluster(hx, hy, bloom) {
+        if (bloom <= 0.15) return;
+        const dots = [[0,0], [-2.5,-1.5], [2.5,-1.5], [-2.7,1.5], [2.7,1.5], [0,-2.7], [0,2.5]];
+        dots.forEach(([dx, dy], i) => {
+        plot(hx + dx * bloom, hy + dy * bloom, 0.95, i === 0 ? '#ffe082' : '#ffffff');
+        });
+        }
+
+        const gColors = [
+        { main: '#ff6f3c', tip: '#ff9a66' },
+        { main: '#ffbe0b', tip: '#ffe066' },
+        { main: '#ff2e7e', tip: '#ff75aa' },
+        { main: '#ff5d8f', tip: '#ffa6c1' },
+        { main: '#ff8533', tip: '#ffb380' }
+        ];
+
+        // Posisi buket lebih menyebar luas & rimbun
+        const stems = [
+        { dx: -24, h: 0.45, rot: -0.45, delay: 0.08, scale: 0.92, type: 'lily', tone: 'coral' },
+        { dx: -10, h: 0.59, rot: -0.18, delay: 0.02, scale: 1.06, type: 'lily', tone: 'hot' },
+        { dx: 11,  h: 0.57, rot:  0.22, delay: 0.04, scale: 1.04, type: 'lily', tone: 'magenta' },
+        { dx: 25,  h: 0.44, rot:  0.48, delay: 0.10, scale: 0.94, type: 'lily', tone: 'coral' },
+        { dx: -16, h: 0.36, rot: -0.32, delay: 0.11, scale: 0.96, type: 'lily', tone: 'magenta' },
+        { dx: 0,   h: 0.43, rot:  0.05, delay: 0.06, scale: 1.08, type: 'lily', tone: 'hot' },
+        { dx: 17,  h: 0.35, rot:  0.36, delay: 0.13, scale: 0.95, type: 'lily', tone: 'hot' },
+        { dx: -30, h: 0.40, delay: 0.12, type: 'gerbera', pal: gColors[0] },
+        { dx: -19, h: 0.53, delay: 0.11, type: 'gerbera', pal: gColors[1] },
+        { dx: 0,   h: 0.54, delay: 0.10, type: 'gerbera', pal: gColors[2] },
+        { dx: 20,  h: 0.52, delay: 0.12, type: 'gerbera', pal: gColors[3] },
+        { dx: 30,  h: 0.39, delay: 0.13, type: 'gerbera', pal: gColors[4] },
+        { dx: -26, h: 0.50, delay: 0.15, type: 'white' },
+        { dx: -13, h: 0.48, delay: 0.16, type: 'white' },
+        { dx: 14,  h: 0.47, delay: 0.16, type: 'white' },
+        { dx: -22, h: 0.32, delay: 0.17, type: 'white' },
+        { dx: -8,  h: 0.33, delay: 0.18, type: 'white' },
+        { dx: 9,   h: 0.32, delay: 0.18, type: 'white' }
+        ];
+
+        function render() {
+        time += 0.025;
+        if (grow < 1) grow += 0.005;
+        grid.fill(0);
+
+        const baseX = cols / 2, baseY = rows - 22;
+
+        if (grow > 0.15) {
+        const lp = Math.min(1, (grow - 0.15) / 0.55);
+        [-1.2, -0.92, -0.65, -0.35, 0.35, 0.65, 0.92, 1.2].forEach((ang, i) => {
+        drawLeaf(baseX + (i - 3.5) * 1.5, baseY - rows * 0.15, ang, 20, 3.0, lp, time + i);
+        });
+        }
+
+        stems.forEach((st, idx) => {
+        const localP = Math.max(0, (grow - st.delay) / (1 - st.delay));
+        const stemP = Math.min(1, localP * 1.3), bloomP = Math.max(0, (localP - 0.42) / 0.58);
+        const startX = baseX + (st.dx * 0.08);
+        const tip = drawStem(startX, baseY, baseX + st.dx, baseY - rows * st.h, stemP, st.type === 'lily' ? 1.4 : 0.85, time);
+        if (stemP > 0.3 && idx % 2 === 0) {
+        drawLeaf(baseX + st.dx * 0.42, baseY - rows * st.h * 0.42, st.dx < 0 ? -0.82 : 0.82, 13, 2.6, (stemP - 0.3) / 0.7, time);
+        }
+        if (st.type === 'lily') drawBloomingLily(tip.x, tip.y, st.rot + Math.sin(time * 1.3 + idx) * 0.04, bloomP, st.scale, st.tone);
+        else if (st.type === 'gerbera') drawGerbera(tip.x, tip.y, bloomP, st.pal);
+        else drawWhiteCluster(tip.x, tip.y, bloomP);
+        });
+
+        drawPinkBlinkBackground();
+        ctx.font = `bold ${CHAR_H}px monospace`;
+        ctx.textBaseline = 'top';
+
+        for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+        const idx = y * cols + x, val = grid[idx];
+        if (val > 0.05) {
+        ctx.fillStyle = colorGrid[idx] || '#ff66a3';
+        ctx.fillText(CHARS[Math.min(CHARS.length - 1, Math.floor(val * (CHARS.length - 1)))], x * CHAR_W, y * CHAR_H);
+        }
+        }
+        }
+        requestAnimationFrame(render);
+        }
+        render();
+    </script>
+</body>
+</html>
